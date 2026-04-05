@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEANDER | 1분기 KPI 현황 보고</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Noto Sans KR',sans-serif;background:#0a0a0a;overflow:hidden;user-select:none;-webkit-user-select:none}
+
+/* === Layout === */
+.viewport{width:100vw;height:100vh;position:relative}
+.deck{width:1600px;height:900px;position:absolute;top:50%;left:50%;border-radius:8px;overflow:hidden;box-shadow:0 25px 50px rgba(0,0,0,.5)}
+.slide{position:absolute;inset:0;display:none}
+.slide.active{display:flex}
+
+/* === Animations === */
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes wipeX{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes fadeLeft{from{opacity:0;transform:translateX(-20px)}to{opacity:1;transform:translateX(0)}}
+@keyframes popIn{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:scale(1)}}
+@keyframes growBar{from{width:0}to{width:var(--bw)}}
+@keyframes ringDraw{from{stroke-dashoffset:var(--rf)}to{stroke-dashoffset:var(--rt)}}
+@keyframes slideIn{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:translateX(0)}}
+
+.fu{animation:fadeUp .6s ease-out both}
+.fi{animation:fadeIn .5s ease-out both}
+.wx{animation:wipeX .7s ease-out both;transform-origin:left}
+.fl{animation:fadeLeft .55s ease-out both}
+.pi{animation:popIn .6s ease-out both}
+.si{animation:slideIn .5s ease-out both}
+
+.d1{animation-delay:.1s}.d2{animation-delay:.2s}.d3{animation-delay:.3s}
+.d4{animation-delay:.4s}.d5{animation-delay:.5s}.d6{animation-delay:.6s}
+.d7{animation-delay:.7s}.d8{animation-delay:.8s}.d9{animation-delay:.9s}
+.d10{animation-delay:1s}.d12{animation-delay:1.2s}
+
+/* === Nav === */
+.nav-dots{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);display:flex;gap:10px;z-index:60}
+.nav-dot{width:10px;height:10px;border-radius:5px;border:none;background:rgba(255,255,255,.25);cursor:pointer;transition:all .3s}
+.nav-dot.active{width:28px;background:#3b82f6}
+.nav-counter{position:absolute;bottom:22px;right:28px;color:rgba(255,255,255,.35);font-size:12px;font-family:monospace;z-index:60}
+.nav-arrow{position:absolute;top:50%;transform:translateY(-50%);z-index:60;width:44px;height:44px;border-radius:50%;border:none;background:rgba(0,0,0,.35);color:rgba(255,255,255,.7);font-size:22px;cursor:pointer;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px);transition:background .2s;opacity:0;transition:opacity .3s}
+.deck:hover .nav-arrow{opacity:1}
+.nav-arrow:hover{background:rgba(0,0,0,.55)}
+.nav-arrow.left{left:16px}
+.nav-arrow.right{right:16px}
+
+/* === Slide styles === */
+.s-cover{flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(135deg,#0f172a 0%,#172554 50%,#0f172a 100%);color:#fff;position:relative;overflow:hidden}
+.s-cover .blur1{position:absolute;top:-100px;right:-50px;width:500px;height:500px;background:rgba(59,130,246,.06);border-radius:50%;filter:blur(80px)}
+.s-cover .blur2{position:absolute;bottom:-80px;left:-60px;width:400px;height:400px;background:rgba(96,165,250,.06);border-radius:50%;filter:blur(80px)}
+.s-light{flex-direction:column;background:#f8fafc;padding:48px 64px}
+.s-blue{flex-direction:column;background:linear-gradient(135deg,#2563eb 0%,#1d4ed8 50%,#1e40af 100%);padding:48px 64px;color:#fff;position:relative;overflow:hidden}
+.s-end{flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(135deg,#0f172a 0%,#172554 50%,#0f172a 100%);color:#fff;position:relative;overflow:hidden}
+
+.tag{color:#2563eb;font-size:12px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;margin-bottom:8px}
+.title{font-size:40px;font-weight:700;color:#0f172a}
+.card{background:#fff;border-radius:16px;box-shadow:0 1px 3px rgba(0,0,0,.05);border:1px solid #f1f5f9}
+
+/* KPI grid */
+.kpi-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;flex:1}
+.kpi-card{padding:24px 32px;display:flex;align-items:center;gap:32px}
+.kpi-label{font-size:18px;font-weight:700;color:#1e293b;margin-bottom:12px}
+.kpi-row{display:flex;justify-content:space-between;font-size:14px;margin-bottom:6px}
+.kpi-row span:first-child{color:#94a3b8}
+.kpi-row span:last-child{font-weight:600;color:#475569}
+.badge{font-size:11px;font-weight:700;padding:4px 10px;border-radius:99px;display:inline-block}
+
+/* Goals list */
+.goal-item{background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.04);border:1px solid #f1f5f9;padding:20px 28px;display:flex;align-items:center;gap:24px}
+.goal-num{width:44px;height:44px;border-radius:50%;background:#2563eb;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;flex-shrink:0}
+
+/* Summary cards */
+.sum-card{border-radius:12px;padding:20px;display:flex;align-items:flex-start;gap:12px}
+.sum-icon{font-size:18px;margin-top:2px;flex-shrink:0}
+.sum-title{font-weight:600}
+.sum-desc{font-size:14px;margin-top:4px}
+
+/* Extra stat */
+.stat-box{background:rgba(255,255,255,.1);backdrop-filter:blur(8px);border-radius:24px;padding:56px 48px;text-align:center;flex:1;max-width:480px;border:1px solid rgba(255,255,255,.12)}
+.stat-num{font-size:88px;font-weight:900;line-height:1}
+.stat-unit{font-size:30px;font-weight:700;margin-left:8px;color:#bfdbfe}
+</style>
+</head>
+<body>
+<div class="viewport">
+  <div class="deck" id="deck">
+
+    <!-- ===== SLIDE 1: COVER ===== -->
+    <div class="slide s-cover active" data-slide="0">
+      <div class="blur1"></div>
+      <div class="blur2"></div>
+      <div style="position:relative;z-index:10;text-align:center">
+        <p class="fu d1" style="color:rgba(96,165,250,.8);font-size:16px;letter-spacing:.35em;text-transform:uppercase;margin-bottom:32px;font-weight:300">NEANDER</p>
+        <h1 class="fu d2" style="font-size:56px;font-weight:700;margin-bottom:20px;letter-spacing:-.02em;line-height:1.2">1분기 KPI 현황 보고</h1>
+        <div class="wx d4" style="width:80px;height:3px;background:#3b82f6;margin:0 auto 24px;border-radius:4px"></div>
+        <p class="fu d5" style="color:#94a3b8;font-size:20px;font-weight:300">악센트 아이디 · 마케팅팀 & 생일이벤트팀</p>
+      </div>
+    </div>
+
+    <!-- ===== SLIDE 2: MARKETING KPI ===== -->
+    <div class="slide s-light" data-slide="1">
+      <div class="fu d1" style="margin-bottom:32px">
+        <p class="tag">Q1 MARKETING TEAM</p>
+        <h2 class="title">마케팅팀 1분기 KPI 현황</h2>
+      </div>
+      <div class="kpi-grid" id="kpiGrid">
+        <!-- filled by JS -->
+      </div>
+    </div>
+
+    <!-- ===== SLIDE 3: EXTRA ===== -->
+    <div class="slide s-blue" data-slide="2">
+      <div style="position:absolute;top:-120px;right:-80px;width:350px;height:350px;border:1px solid rgba(255,255,255,.05);border-radius:50%"></div>
+      <div style="position:absolute;bottom:-60px;left:-40px;width:250px;height:250px;border:1px solid rgba(255,255,255,.05);border-radius:50%"></div>
+      <div style="position:relative;z-index:10;display:flex;flex-direction:column;height:100%">
+        <div class="fu d1" style="margin-bottom:40px">
+          <p style="color:rgba(191,219,254,.7);font-size:12px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;margin-bottom:8px">ADDITIONAL RESULTS</p>
+          <h2 style="font-size:40px;font-weight:700">마케팅팀 추가 성과</h2>
+        </div>
+        <div style="flex:1;display:flex;align-items:center;justify-content:center;gap:48px">
+          <div class="stat-box pi d3">
+            <div style="margin-bottom:20px">
+              <span class="stat-num" id="counter1">0</span><span class="stat-unit">건</span>
+            </div>
+            <div style="width:48px;height:2px;background:rgba(147,197,253,.4);margin:0 auto 16px;border-radius:4px"></div>
+            <p style="font-size:20px;color:#dbeafe;font-weight:500">인플루언서 협업 진행</p>
+          </div>
+          <div class="stat-box pi d5">
+            <div style="margin-bottom:20px">
+              <span class="stat-num" id="counter2">0</span><span class="stat-unit">건</span>
+            </div>
+            <div style="width:48px;height:2px;background:rgba(147,197,253,.4);margin:0 auto 16px;border-radius:4px"></div>
+            <p style="font-size:20px;color:#dbeafe;font-weight:500">자체 릴스 제작</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== SLIDE 4: Q2 GOALS ===== -->
+    <div class="slide s-light" data-slide="3">
+      <div class="fu d1" style="margin-bottom:32px">
+        <p class="tag">Q2 MARKETING GOALS</p>
+        <h2 class="title">2분기 마케팅팀 KPI</h2>
+      </div>
+      <div id="goalsList" style="flex:1;display:flex;flex-direction:column;gap:14px;justify-content:center;max-width:1100px">
+        <!-- filled by JS -->
+      </div>
+    </div>
+
+    <!-- ===== SLIDE 5: EVENT TEAM ===== -->
+    <div class="slide s-light" data-slide="4">
+      <div class="fu d1" style="margin-bottom:32px">
+        <p class="tag">Q1 BIRTHDAY EVENT TEAM</p>
+        <h2 class="title">생일이벤트팀 1분기 KPI 현황</h2>
+      </div>
+      <div style="flex:1;display:flex;align-items:center;justify-content:center">
+        <div class="card fu d2" style="border-radius:24px;padding:48px;width:100%;max-width:900px">
+          <h3 style="font-size:24px;font-weight:700;color:#1e293b;margin-bottom:40px">이벤트 합산 매출</h3>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:48px;margin-bottom:40px">
+            <div class="fu d3" style="text-align:center">
+              <p style="font-size:14px;color:#94a3b8;margin-bottom:12px;text-transform:uppercase;letter-spacing:.1em">목표</p>
+              <p style="font-size:44px;font-weight:700;color:#1e293b;line-height:1">6,100<span style="font-size:20px;font-weight:600;color:#94a3b8;margin-left:4px">만원</span></p>
+            </div>
+            <div class="fu d4" style="text-align:center">
+              <p style="font-size:14px;color:#94a3b8;margin-bottom:12px;text-transform:uppercase;letter-spacing:.1em">달성</p>
+              <p style="font-size:44px;font-weight:700;color:#ef4444;line-height:1">3,785<span style="font-size:20px;font-weight:600;color:#fca5a5;margin-left:4px">만원</span></p>
+            </div>
+          </div>
+          <div class="fi d5" style="margin-bottom:32px">
+            <div style="display:flex;justify-content:space-between;font-size:14px;margin-bottom:12px">
+              <span style="color:#64748b;font-weight:500">달성률</span>
+              <span style="font-weight:700;color:#ef4444;font-size:18px">62.05%</span>
+            </div>
+            <div style="width:100%;height:20px;background:#f1f5f9;border-radius:99px;overflow:hidden">
+              <div style="--bw:62.05%;height:100%;background:linear-gradient(90deg,#f87171,#ef4444);border-radius:99px;animation:growBar 1.5s ease-out both;animation-delay:.8s;width:0"></div>
+            </div>
+            <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:12px;color:#94a3b8"><span>0</span><span>6,100만원</span></div>
+          </div>
+          <div class="fu d7" style="padding-top:32px;border-top:1px solid #f1f5f9;display:flex;align-items:center;justify-content:space-between">
+            <div>
+              <p style="font-size:14px;color:#94a3b8;margin-bottom:6px">2분기 KPI</p>
+              <p style="font-size:30px;font-weight:700;color:#1e293b">4,200<span style="font-size:16px;font-weight:600;color:#94a3b8;margin-left:4px">만원</span></p>
+            </div>
+            <span style="font-size:12px;font-weight:700;padding:8px 16px;border-radius:99px;background:#eff6ff;color:#2563eb">기존 KPI 유지</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== SLIDE 6: SUMMARY ===== -->
+    <div class="slide s-light" data-slide="5">
+      <div class="fu d1" style="margin-bottom:32px">
+        <p class="tag">SUMMARY</p>
+        <h2 class="title">종합 정리</h2>
+      </div>
+      <div style="flex:1;display:grid;grid-template-columns:1fr 1fr;gap:40px">
+        <div class="fu d2" style="display:flex;flex-direction:column;gap:16px">
+          <h3 style="font-size:18px;font-weight:700;color:#1e293b;display:flex;align-items:center;gap:10px;margin-bottom:4px">
+            <span style="width:6px;height:24px;background:#2563eb;border-radius:4px;display:inline-block"></span>1분기 핵심 성과
+          </h3>
+          <div class="sum-card fu d3" style="background:#ecfdf5;border:1px solid #d1fae5"><span class="sum-icon" style="color:#10b981">&#10003;</span><div><p class="sum-title" style="color:#065f46">오프라인스토어 매출 달성</p><p class="sum-desc" style="color:#059669">4,865만원 달성 (101.35%)</p></div></div>
+          <div class="sum-card fu d4" style="background:#ecfdf5;border:1px solid #d1fae5"><span class="sum-icon" style="color:#10b981">&#10003;</span><div><p class="sum-title" style="color:#065f46">릴스 조회수 초과 달성</p><p class="sum-desc" style="color:#059669">10.8만 회 달성 (108%)</p></div></div>
+          <div class="sum-card fu d5" style="background:#fffbeb;border:1px solid #fef3c7"><span class="sum-icon" style="color:#f59e0b">&#9679;</span><div><p class="sum-title" style="color:#92400e">팔로워 근접 달성</p><p class="sum-desc" style="color:#d97706">3,700명 달성 (97.37%)</p></div></div>
+          <div class="sum-card fu d6" style="background:#eff6ff;border:1px solid #dbeafe"><span class="sum-icon" style="color:#3b82f6">&#9733;</span><div><p class="sum-title" style="color:#1e3a8a">인플루언서 네트워크 확대</p><p class="sum-desc" style="color:#2563eb">45건 협업 + 18건 자체 릴스 제작</p></div></div>
+        </div>
+        <div class="fu d3" style="display:flex;flex-direction:column;gap:16px">
+          <h3 style="font-size:18px;font-weight:700;color:#1e293b;display:flex;align-items:center;gap:10px;margin-bottom:4px">
+            <span style="width:6px;height:24px;background:#2563eb;border-radius:4px;display:inline-block"></span>2분기 개선 방향
+          </h3>
+          <div class="sum-card fu d4" style="background:#fef2f2;border:1px solid #fecaca"><span class="sum-icon" style="color:#ef4444">&#9888;</span><div><p class="sum-title" style="color:#991b1b">온라인스토어 매출 전략 재수립</p><p class="sum-desc" style="color:#dc2626">68.4만원 / 750만원 (9.12%) — 핵심 개선 영역</p></div></div>
+          <div class="sum-card fu d5" style="background:#fef2f2;border:1px solid #fecaca"><span class="sum-icon" style="color:#ef4444">&#9888;</span><div><p class="sum-title" style="color:#991b1b">생일이벤트 매출 전략 보완</p><p class="sum-desc" style="color:#dc2626">3,785만원 / 6,100만원 (62.05%)</p></div></div>
+          <div class="sum-card fu d6" style="background:#eff6ff;border:1px solid #dbeafe"><span class="sum-icon" style="color:#3b82f6">&#10148;</span><div><p class="sum-title" style="color:#1e3a8a">B2B 마케팅 신규 KPI 추진</p><p class="sum-desc" style="color:#2563eb">협업 2건 확정 + 릴스 10만 회 목표</p></div></div>
+          <div class="sum-card fu d7" style="background:#eff6ff;border:1px solid #dbeafe"><span class="sum-icon" style="color:#3b82f6">&#10148;</span><div><p class="sum-title" style="color:#1e3a8a">릴스 평균 조회수 KPI 신설</p><p class="sum-desc" style="color:#2563eb">평균 1만 회 + 최고 20만 회 1건 목표</p></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== SLIDE 7: END ===== -->
+    <div class="slide s-end" data-slide="6">
+      <div class="fi d1" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:420px;height:420px;border:1px solid rgba(59,130,246,.1);border-radius:50%"></div>
+      <div class="fi d3" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:300px;height:300px;border:1px solid rgba(59,130,246,.05);border-radius:50%"></div>
+      <div style="position:relative;z-index:10;text-align:center">
+        <h1 class="pi d2" style="font-size:72px;font-weight:700;margin-bottom:24px;line-height:1">감사합니다</h1>
+        <div class="wx d4" style="width:56px;height:3px;background:#3b82f6;margin:0 auto 24px;border-radius:4px"></div>
+        <p class="fu d5" style="color:#64748b;font-size:16px;letter-spacing:.3em;text-transform:uppercase;font-weight:300">NEANDER</p>
+      </div>
+    </div>
+
+    <!-- Nav -->
+    <button class="nav-arrow left" onclick="go(-1)">&#8249;</button>
+    <button class="nav-arrow right" onclick="go(1)">&#8250;</button>
+    <div class="nav-dots" id="dots"></div>
+    <div class="nav-counter" id="counter"></div>
+  </div>
+</div>
+
+<script>
+var cur = 0;
+var total = 7;
+var deck = document.getElementById('deck');
+
+function pad(n){return n<10?'0'+n:''+n}
+
+// Build KPI cards
+(function(){
+  var kpis=[
+    {name:'인스타그램 팔로워',target:'3,800명',achieved:'3,700명',rate:97.37,color:'#f59e0b',status:'근접 달성'},
+    {name:'릴스 최고 조회수',target:'10만 회',achieved:'10.8만 회',rate:108,color:'#10b981',status:'초과 달성'},
+    {name:'오프라인스토어 매출',target:'4,800만원',achieved:'4,865만원',rate:101.35,color:'#10b981',status:'달성'},
+    {name:'온라인스토어 매출',target:'750만원',achieved:'68.4만원',rate:9.12,color:'#ef4444',status:'미달성'}
+  ];
+  var grid=document.getElementById('kpiGrid');
+  kpis.forEach(function(k,i){
+    var r=(k.rate>100?100:k.rate)/100;
+    var circ=2*Math.PI*45;
+    var off=circ-(r*circ);
+    grid.innerHTML+='<div class="card kpi-card fu d'+(i+2)+'">'+
+      '<svg width="110" height="110" viewBox="0 0 110 110" style="flex-shrink:0">'+
+        '<circle cx="55" cy="55" r="45" fill="none" stroke="#e2e8f0" stroke-width="10"/>'+
+        '<circle cx="55" cy="55" r="45" fill="none" stroke="'+k.color+'" stroke-width="10" stroke-linecap="round"'+
+          ' stroke-dasharray="'+circ+'" transform="rotate(-90 55 55)"'+
+          ' style="--rf:'+circ+';--rt:'+off+';animation:ringDraw 1.2s ease-out both;animation-delay:'+(0.5+i*0.15)+'s;stroke-dashoffset:'+circ+'"/>'+
+        '<text x="55" y="60" text-anchor="middle" fill="'+k.color+'" font-size="18" font-weight="700" class="fi" style="animation-delay:'+(0.9+i*0.15)+'s">'+Math.round(k.rate)+'%</text>'+
+      '</svg>'+
+      '<div style="flex:1">'+
+        '<div class="kpi-label">'+k.name+'</div>'+
+        '<div class="kpi-row"><span>목표</span><span>'+k.target+'</span></div>'+
+        '<div class="kpi-row"><span>달성</span><span style="color:#334155">'+k.achieved+'</span></div>'+
+        '<div style="margin-top:12px;display:flex;align-items:center;gap:8px">'+
+          '<span class="badge" style="background:'+k.color+'15;color:'+k.color+'">'+k.status+'</span>'+
+          '<span style="font-size:16px;font-weight:700;color:'+k.color+';margin-left:auto">'+k.rate+'%</span>'+
+        '</div>'+
+      '</div>'+
+    '</div>';
+  });
+})();
+
+// Build goals
+(function(){
+  var goals=[
+    {name:'인스타그램 팔로워',target:'5,000명',badge:'유지',bc:'#f1f5f9',tc:'#64748b',desc:'기존 2분기 KPI 유지'},
+    {name:'릴스 조회수',target:'평균 1만 + 최고 20만 회',badge:'추가',bc:'#eff6ff',tc:'#2563eb',desc:'기존 KPI에 추가 KPI 설정'},
+    {name:'오프라인스토어 매출',target:'4,000만원',badge:'상향',bc:'#ecfdf5',tc:'#059669',desc:'기존 KPI에 400만원 추가'},
+    {name:'온라인스토어 매출',target:'750만원',badge:'유지',bc:'#f1f5f9',tc:'#64748b',desc:'기존 2분기 KPI 유지'},
+    {name:'B2B 마케팅',target:'협업 2건 + 릴스 10만 회',badge:'신규',bc:'#fffbeb',tc:'#d97706',desc:'새로운 KPI 항목 추가'}
+  ];
+  var list=document.getElementById('goalsList');
+  goals.forEach(function(g,i){
+    list.innerHTML+='<div class="goal-item fl d'+(i+2)+'">'+
+      '<div class="goal-num">'+(i+1)+'</div>'+
+      '<div style="flex:1"><h3 style="font-size:17px;font-weight:700;color:#1e293b">'+g.name+'</h3><p style="font-size:14px;color:#94a3b8;margin-top:2px">'+g.desc+'</p></div>'+
+      '<div style="text-align:right;display:flex;align-items:center;gap:16px;flex-shrink:0">'+
+        '<p style="font-size:18px;font-weight:700;color:#1e293b">'+g.target+'</p>'+
+        '<span class="badge" style="background:'+g.bc+';color:'+g.tc+'">'+g.badge+'</span>'+
+      '</div>'+
+    '</div>';
+  });
+})();
+
+// Build nav dots
+(function(){
+  var dots=document.getElementById('dots');
+  for(var i=0;i<total;i++){
+    var b=document.createElement('button');
+    b.className='nav-dot'+(i===0?' active':'');
+    b.setAttribute('data-i',i);
+    b.onclick=function(){goTo(parseInt(this.getAttribute('data-i')))};
+    dots.appendChild(b);
+  }
+})();
+
+// Scale
+function scaleIt(){
+  var s=Math.min(window.innerWidth/1600,window.innerHeight/900);
+  deck.style.transform='translate(-50%,-50%) scale('+s+')';
+  deck.style.transformOrigin='center';
+}
+scaleIt();
+window.addEventListener('resize',scaleIt);
+
+// Counter animations
+var countersRan={};
+function runCounters(idx){
+  if(idx===2 && !countersRan[2]){
+    countersRan[2]=true;
+    animateNum('counter1',45,1500);
+    animateNum('counter2',18,1500);
+  }
+}
+function animateNum(id,target,dur){
+  var el=document.getElementById(id);
+  var start=performance.now();
+  function step(now){
+    var p=Math.min((now-start)/dur,1);
+    el.textContent=Math.round(p*target);
+    if(p<1)requestAnimationFrame(step);
+  }
+  setTimeout(function(){requestAnimationFrame(step)},500);
+}
+
+// Navigation
+function goTo(idx){
+  if(idx<0||idx>=total||idx===cur)return;
+  var slides=deck.querySelectorAll('.slide');
+  slides[cur].classList.remove('active');
+  // Reset animations by cloning
+  var old=slides[idx];
+  var clone=old.cloneNode(true);
+  clone.classList.add('active');
+  old.parentNode.replaceChild(clone,old);
+
+  cur=idx;
+  updateDots();
+  runCounters(cur);
+}
+function go(dir){goTo(cur+dir)}
+function updateDots(){
+  var dots=document.querySelectorAll('.nav-dot');
+  dots.forEach(function(d,i){d.classList.toggle('active',i===cur)});
+  document.getElementById('counter').textContent=pad(cur+1)+' / '+pad(total);
+}
+updateDots();
+
+// Keyboard
+document.addEventListener('keydown',function(e){
+  if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();go(1)}
+  else if(e.key==='ArrowLeft'){e.preventDefault();go(-1)}
+});
+</script>
+</body>
+</html>
